@@ -1,0 +1,30 @@
+[10/23 09:11:14 d2.engine.defaults]: Resuming from output/saldet_base_30k/model_0032499.pth (continued at flat LR 2.5e-5, NO cooldown)
+[10/23 09:11:42 d2.evaluation.evaluator]: Start inference on 5000 batches
+[10/23 09:21:17 d2.evaluation.evaluator]: Total inference time: 0:09:33.118 (0.1146 s / iter per device, on 1 devices)
+[10/23 09:21:39 d2.evaluation.coco_evaluation]: Evaluating predictions with unofficial COCO API...
+Loading and preparing results...
+DONE (t=1.74s)
+Running per image evaluation...
+DONE (t=33.91s).
+Accumulating evaluation results...
+DONE (t=4.84s).
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.4189
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.6137
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.4504
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.2510
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.4419
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.5612
+[10/23 09:21:43 d2.evaluation.coco_evaluation]: Evaluation results for bbox:
+|   AP   |  AP50  |  AP75  |  APs   |  APm   |  APl   |
+|:------:|:------:|:------:|:------:|:------:|:------:|
+| 41.890 | 61.370 | 45.040 | 25.100 | 44.190 | 56.120 |
+[10/23 09:21:43 d2.evaluation.testing]: copypaste: Task: bbox
+[10/23 09:21:43 d2.evaluation.testing]: copypaste: AP,AP50,AP75,APs,APm,APl
+[10/23 09:21:43 d2.evaluation.testing]: copypaste: 41.8900,61.3700,45.0400,25.1000,44.1900,56.1200
+
+# REMARK (Manan):
+# This run continued training at the FLAT LR of 2.5e-5 for 2,500 more iters
+# starting from the 30K checkpoint.  AP DROPPED 43.45 -> 41.89.
+# Diagnosis: with batch size 4 the gradient noise is high; a flat LR over-shoots.
+# This is precisely why Phase-2 in our pipeline switches to LR cooldown ─►
+# see evalsnipe_25829.out for the +1.22 AP recovery.

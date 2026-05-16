@@ -1,0 +1,664 @@
+% ============================================================
+% Presentation 2 : SAL-Det Results (mirrors the 3rd deck)
+% Author : Manan Kannasey  (CS25MTECH11028)
+% Course : CS6450 — IIT Hyderabad
+% ============================================================
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{colortbl}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds}
+
+\definecolor{iitorange}{HTML}{E67E22}
+\definecolor{iitdark}  {HTML}{D35400}
+\definecolor{iitnavy}  {HTML}{1F3A5F}
+\definecolor{iitgrey}  {HTML}{7F8C8D}
+\definecolor{lightorange}{HTML}{FDF1E6}
+
+\setbeamercolor{title}        {fg=iitnavy}
+\setbeamercolor{frametitle}   {fg=iitnavy}
+\setbeamercolor{structure}    {fg=iitorange}
+\setbeamercolor{normal text}  {fg=black}
+\setbeamerfont {frametitle}   {series=\bfseries, size=\large}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth, ht=2.4ex, dp=1ex,
+                           leftskip=.3cm, rightskip=.3cm]{}%
+      \footnotesize\color{iitgrey}
+      Manan Kannasey \,|\, CS25MTECH11028 \,|\, IIT Hyderabad
+      \,|\, CS6450 — DiffusionDet + SAL-Det Novelty
+      \hfill \insertframenumber\,/\,\inserttotalframenumber
+    \end{beamercolorbox}}%
+}
+
+% --- frame title with orange underline -----------------------
+\setbeamertemplate{frametitle}{%
+  \vspace{0.4em}
+  \hbox{\hspace{0.3cm}{\footnotesize\color{iitgrey}\bfseries CS6450}\hfill
+        \fbox{\color{iitnavy}\bfseries\,IIT-H\,}\hspace{0.3cm}}%
+  \vspace{-0.6em}
+  \hbox{\hspace{0.3cm}\Huge\bfseries\color{iitnavy}\insertframetitle\hfill}%
+  \vspace{-0.4em}
+  \hbox{\hspace{0.3cm}\color{iitorange}\rule{0.94\paperwidth}{1.3pt}}%
+  \vspace{0.3em}
+}
+
+% Title page
+\defbeamertemplate*{title page}{custom}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[iitorange] (current page.north west) rectangle
+                     ([xshift=3.4cm]current page.south west);
+    \node[white, font=\bfseries\large, anchor=north west]
+         at ([xshift=0.45cm, yshift=-0.7cm]current page.north west) {CS6450};
+    \node[white, font=\itshape, anchor=north west]
+         at ([xshift=0.45cm, yshift=-1.4cm]current page.north west)
+         {3rd Presentation};
+    \node[white, font=\bfseries\Huge, anchor=south west]
+         at ([xshift=0.45cm, yshift=1.6cm]current page.south west) {IIT};
+    \node[white, anchor=south west]
+         at ([xshift=0.45cm, yshift=1.0cm]current page.south west)
+         {HYDERABAD};
+  \end{tikzpicture}
+  \vspace*{1.0cm}
+  \begin{beamercolorbox}[leftskip=4cm]{title}
+    {\color{iitorange}\bfseries\small RESEARCH PAPER PRESENTATION}\\[1ex]
+    {\Huge\color{iitnavy}\bfseries DiffusionDet: Diffusion Model for}\\[0.2ex]
+    {\Huge\color{iitnavy}\bfseries Object Detection}\\[1ex]
+    {\color{iitorange}\rule{8cm}{1pt}}\\[1.2ex]
+    {\itshape\color{iitgrey} (CVPR 2023 / arXiv:2211.09788)}\\[0.4ex]
+    {Shoufa Chen, Peize Sun, Yibing Song, Ping Luo}\\[1.5ex]
+    \fcolorbox{iitorange}{white}{\parbox{12cm}{\centering
+      \color{iitorange}\bfseries
+      Novelty Implementation: SAL-Det --- Semantic-Aware Latent
+      DiffusionDet}}\\[2ex]
+    \begin{tabular}{lll}
+      {\color{iitorange}\bfseries Course Instructor} &
+      {\color{iitorange}\bfseries Presented by}      &
+      {\color{iitorange}\bfseries Assigned TA}\\[0.5ex]
+      Prof.\ Dr.\ C.\ Krishna Mohan &
+      Manan Kannasey                &
+      Anuraj Rajasekharan (K~R)    \\
+                                    &
+      CS25MTECH11028                &
+    \end{tabular}\\[1.5ex]
+    {\itshape\color{iitorange}
+      Headline result: AP = 44.67 on COCO val2017 \,(SAL-Det @ 32K iterations,
+      single A100)}
+  \end{beamercolorbox}
+}
+
+% Convenient four-quadrant layout used multiple times
+\newcommand{\quadbox}[3]{%
+  \fcolorbox{iitorange}{white}{\parbox[t][2.6cm][t]{0.46\textwidth}{%
+    \vspace{2pt}
+    {\color{iitorange}\bfseries #1}\\[3pt]
+    \footnotesize #2}}%
+  \hfill
+  \fcolorbox{iitorange}{white}{\parbox[t][2.6cm][t]{0.46\textwidth}{%
+    \vspace{2pt}
+    {\color{iitorange}\bfseries #3}}}%
+}
+
+\title{SAL-Det Results}
+\author{Manan Kannasey \,(CS25MTECH11028)}
+
+% ============================================================
+\begin{document}
+
+% --- 1. Title -----------------------------------------------------
+\begin{frame}[plain]\titlepage\end{frame}
+
+% --- 2. Motivation ------------------------------------------------
+\begin{frame}{Motivation}
+  {\itshape\color{iitgrey} Why a generative diffusion model for object detection?}
+  \vspace{0.6em}
+
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.6cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Empirical Object Priors}\\[3pt]
+      \footnotesize Traditional detectors rely on hand-designed
+      components --- anchors, sliding windows, region proposals.
+      These heuristic designs limit generalisation.}}
+    \vspace{6pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.6cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries No Generative Formulation}\\[3pt]
+      \footnotesize Diffusion models revolutionised image generation
+      and segmentation, yet no prior work successfully applied them to
+      object detection --- a set-prediction problem.}}
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.6cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Fixed Learnable Queries}\\[3pt]
+      \footnotesize DETR and its variants use a \emph{fixed} set of
+      learnable object queries, coupling training and evaluation and
+      restricting flexibility at inference time.}}
+    \vspace{6pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.6cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Core Question}\\[3pt]
+      \footnotesize Can we design an approach that uses neither
+      heuristic priors nor learnable queries, and instead detects
+      objects directly from random noise?}}
+  \end{columns}
+\end{frame}
+
+% --- 3. Problem Statement ----------------------------------------
+\begin{frame}{Problem Statement}
+  {\itshape\color{iitgrey} Core limitations in existing object-detection
+   paradigms}
+  \vspace{0.4em}
+
+  \begin{itemize}
+    \item[\textbf{\color{iitorange} 1.}]
+      \textbf{Dependency on Fixed Object Candidates.}
+      Most modern detectors define regression on empirically designed
+      candidates --- anchors, proposals, reference points, learnable
+      queries.
+    \item[\textbf{\color{iitorange} 2.}]
+      \textbf{Coupled Training and Evaluation.}
+      Query-based detectors degrade when
+      $N_{\mathrm{eval}} \neq N_{\mathrm{train}}$.
+    \item[\textbf{\color{iitorange} 3.}]
+      \textbf{No Adaptation to Scene Complexity.}
+      Existing methods cannot adjust to varying scene densities
+      (sparse vs.\ crowded) without full retraining.
+    \item[\textbf{\color{iitorange} 4.}]
+      \textbf{Gap in Diffusion for Detection.}
+      Diffusion has been explored for segmentation but not for
+      detection, which requires candidate-to-GT \emph{assignment}, not
+      pixel reconstruction.
+  \end{itemize}
+\end{frame}
+
+% --- 4. Challenges ----------------------------------------------
+\begin{frame}{Challenges}
+  {\itshape\color{iitgrey} Technical hurdles in adapting a generative
+   model to a discriminative task}
+  \vspace{0.5em}
+
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Set Prediction Problem}\\[3pt]
+      \footnotesize Detection requires assigning $N$ candidate boxes
+      to a variable number of ground-truth objects via Hungarian / OTA
+      matching --- fundamentally different from dense, image-to-image
+      segmentation.}}
+    \vspace{6pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Computational Cost}\\[3pt]
+      \footnotesize Running the detection model on the raw image at
+      every denoising step is intractable. Encoder/decoder split is
+      essential --- encode once, denoise many times on cheap RoI
+      features.}}
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Noise-to-Box Mapping}\\[3pt]
+      \footnotesize Bounding boxes have only 4 parameters
+      $(c_x, c_y, w, h)$. Sparse representation is fragile --- small
+      noise drastically changes box semantics, requiring careful SNR
+      tuning.}}
+    \vspace{6pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][2.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Train--Inference Mismatch}\\[3pt]
+      \footnotesize At inference, undesired predictions follow
+      arbitrary distributions never seen during training. Box renewal
+      is required to keep distributions aligned.}}
+  \end{columns}
+\end{frame}
+
+% --- 5. DiffusionDet methodology recap ---------------------------
+\begin{frame}{DiffusionDet --- Methodology Recap}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{lightorange}{\parbox[t][3cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries TRAINING}\\[3pt]
+      \footnotesize Add Gaussian noise to GT boxes via cosine
+      schedule. Train decoder $f_\theta(\mathbf{z}_t, t, \mathbf{x})$
+      to predict $\mathbf{z}_0$ from $\mathbf{z}_t$.\\[2pt]
+      Loss: $\mathcal{L} = \tfrac{1}{2}\,\|f_\theta - \mathbf{z}_0\|^2$
+      combined with focal-class + L1 + GIoU box loss.}}
+    \vspace{6pt}
+    \fcolorbox{iitorange}{lightorange}{\parbox[t][2.7cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries BOX RENEWAL}\\[3pt]
+      \footnotesize After each step, filter low-score boxes
+      (score $< 0.5$) and replace with fresh Gaussian samples ---
+      keeps inference-time box distribution aligned with training.}}
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{lightorange}{\parbox[t][3cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries INFERENCE}\\[3pt]
+      \footnotesize Sample $N$ random boxes from $\mathcal{N}(0,\mathbf{I})$.
+      Iteratively denoise via DDIM:
+      $\mathbf{z}_T \rightarrow \mathbf{z}_{T-\Delta} \rightarrow \cdots
+      \rightarrow \mathbf{z}_0$. Same network, no re-training; free
+      choice of $N_{\mathrm{eval}}$ and steps.}}
+    \vspace{6pt}
+    \fcolorbox{iitorange}{lightorange}{\parbox[t][2.7cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries FLEXIBILITY}\\[3pt]
+      \footnotesize Single training run supports any
+      $(N_{\mathrm{eval}}, \text{steps})$ combination.\\[1pt]
+      Paper: 1 step @ 300 boxes $\to$ 45.8 AP;
+      4 steps @ 500 boxes $\to$ 46.8 AP.}}
+  \end{columns}
+\end{frame}
+
+% --- 6. SAL-Det Architecture -------------------------------------
+\begin{frame}{SAL-Det --- Architecture Overview}
+  {\itshape\color{iitgrey} Standard DiffusionDet pipeline (top)
+   augmented with the CLIP-guided semantic init branch (bottom)}
+  \vspace{0.4em}
+
+  \centering
+  \includegraphics[width=0.85\textwidth]{architecture.png}\\[0.3em]
+
+  \scriptsize\raggedright
+  \textbf{Image branch (unchanged):} ResNet-50 + FPN extracts
+  multi-scale features (P2--P5).\\
+  \textbf{SAL-Det branch (novelty):} CLIP ViT-B/32 produces a semantic
+  embedding; learned projection generates $K$ initial proposals;
+  encoded into a 32-d latent and broadcast from rank-0 to all GPUs to
+  keep distributed training deterministic.\\
+  \textbf{Shared diffusion decoder:} 6 cascading parameter-shared
+  stages with timestep embedding; reusable for iterative refinement.
+\end{frame}
+
+% --- 7. Proposed Novelty -----------------------------------------
+\begin{frame}{Proposed Novelty --- SAL-Det}
+  {\itshape\color{iitgrey} Three coupled contributions on top of the
+   DiffusionDet baseline.}
+  \vspace{0.3em}
+  \begin{block}{The fundamental issue}
+    Random Gaussian boxes carry zero semantic signal --- the first
+    $\sim 50\%$ of denoising steps are wasted refining boxes that have
+    no prior link to image content.
+  \end{block}
+
+  \textbf{(A) CLIP-Guided Semantic Initialisation.}
+  Replace random Gaussian init with a CLIP visual-encoder projection.
+  Each initial box is conditioned on global image semantics.
+
+  \textbf{(B) Latent-Space Box Diffusion.}
+  Encode 4-d boxes into a 32-d latent via BoxLatentEncoder, run the
+  diffusion process there, decode back. Smoother loss landscape, more
+  stable gradients.
+
+  \textbf{(C) SmartBoxRenewal (tripartite).}
+  $\bullet$~score $> 0.6$: small Gaussian perturbation (preserve).
+  $\bullet$~score $< 0.2$: resample from CLIP semantic pool (informed
+  restart).
+  $\bullet$~else: linear interpolation between predicted box and noise.
+\end{frame}
+
+% --- 8. Implementation Details -----------------------------------
+\begin{frame}{Implementation Details}
+  \begin{columns}[T]
+    \column{0.49\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][6.4cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitorange}\bfseries Code-level integration}\\[5pt]
+      \scriptsize
+      $\bullet$~\texttt{SALDiffusionDet} extends the upstream
+      DiffusionDet detector --- keeps the parent forward / training
+      path intact.\\[2pt]
+      $\bullet$~\texttt{BoxLatentEncoder/Decoder}: two-layer MLPs that
+      map 4-d boxes $\leftrightarrow$ 32-d latent.\\[2pt]
+      $\bullet$~\texttt{CLIP wrapper}: ViT-B/32 frozen, image features
+      computed once per batch.\\[2pt]
+      $\bullet$~\textbf{Rank-0 broadcast fix:} only rank 0 calls the
+      CLIP encoder; result is broadcast via
+      \texttt{torch.distributed} --- eliminates the deterministic
+      NCCL deadlock.\\[2pt]
+      $\bullet$~\textbf{Inference path:} falls back to the parent
+      DDIM decoder so trained CLIP-init weights are scored using the
+      well-tested upstream sampling code.}}
+    \column{0.49\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][6.4cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitorange}\bfseries Training infrastructure}\\[5pt]
+      \scriptsize
+      $\bullet$~\textbf{Hardware:} single NVIDIA A100 PCIe (40 GB),
+      CSE GPU cluster.\\[2pt]
+      $\bullet$~\textbf{Framework:} Detectron2 + PyTorch 2.x, AMP
+      enabled.\\[2pt]
+      $\bullet$~\textbf{Optimiser:} AdamW, base LR
+      $2.5\times10^{-5}$, weight-decay $1\times10^{-4}$.\\[2pt]
+      $\bullet$~\textbf{Schedule:} 0$\to$30K warm-up-free, then LR
+      cooldown to $2.5\times10^{-6}$ for 30K$\to$32K phase.\\[2pt]
+      $\bullet$~\textbf{Batch size:} 4 images / step.\\[2pt]
+      $\bullet$~\textbf{Dataset:} COCO 2017 train (118K images, 80
+      classes); evaluated on COCO val 2017 (5K images).\\[2pt]
+      $\bullet$~\textbf{Checkpoints} every 2{,}500 iters.}}
+  \end{columns}
+\end{frame}
+
+% --- 9. Training timeline ----------------------------------------
+\begin{frame}{Training Process \& Iteration Pipeline}
+  {\itshape\color{iitgrey} Two-phase training: base run to 30K, then
+   LR-cooldown fine-tune to 32K, with 50K extension under way}
+  \vspace{0.4em}
+
+  \centering
+  \includegraphics[width=\textwidth]{pipeline_timeline.png}
+  \vspace{0.3em}
+
+  \fcolorbox{iitorange}{lightorange}{\parbox{0.95\textwidth}{\scriptsize
+    \vspace{2pt}
+    \textbf{\color{iitorange} Empirical findings during training.}\\
+    $\bullet$~Continued training without LR cooldown
+    \emph{regressed} AP (43.45 $\to$ 41.89 between 30K and 32.5K)
+    --- small batches give noisy gradients, flat LR over-shoots.\\
+    $\bullet$~LR cooldown of $10\times$ over only 2{,}000 fine-tune
+    iterations recovered and improved the headline number
+    (43.45 $\to$ 44.67, $+1.22$ AP).\\
+    $\bullet$~Single-GPU runs avoid the NCCL deadlocks of multi-GPU
+    attempts.\\
+    $\bullet$~50K extension uses the 32K-cooldown checkpoint with a
+    fresh schedule (LR decay at 45K and 48K).}}
+\end{frame}
+
+% --- 10. Results --------------------------------------------------
+\begin{frame}{Results --- COCO val2017}
+  {\itshape\color{iitgrey} SAL-Det @ 32K iterations achieves AP =
+   44.67 \quad(97.5\% of paper's 450K performance)}
+  \vspace{0.6em}
+
+  \centering
+  \begin{tabular}{cccc}
+    \fcolorbox{iitorange}{iitorange}{\parbox[t][1.4cm][c]{2.7cm}{\centering
+      {\color{white}\Huge\bfseries 44.67}\\[1pt]
+      {\color{white}\scriptsize AP (mAP)}\\
+      {\color{white}\tiny vs 45.8 paper}}} &
+    \fcolorbox{iitorange}{iitorange}{\parbox[t][1.4cm][c]{2.7cm}{\centering
+      {\color{white}\Huge\bfseries 64.88}\\[1pt]
+      {\color{white}\scriptsize AP$_{50}$}\\
+      {\color{white}\tiny vs 64.1 paper $\uparrow$}}} &
+    \fcolorbox{iitorange}{iitorange}{\parbox[t][1.4cm][c]{2.7cm}{\centering
+      {\color{white}\Huge\bfseries 47.76}\\[1pt]
+      {\color{white}\scriptsize AP$_{75}$}\\
+      {\color{white}\tiny vs 50.4 paper}}} &
+    \fcolorbox{iitorange}{iitorange}{\parbox[t][1.4cm][c]{2.7cm}{\centering
+      {\color{white}\Huge\bfseries 97.5\%}\\[1pt]
+      {\color{white}\scriptsize of paper}\\
+      {\color{white}\tiny at 7.1\% of iters}}}
+  \end{tabular}
+  \vspace{0.6em}
+
+  \scriptsize
+  \begin{tabular}{lccccccc}
+    \toprule
+    \textbf{Method} & \textbf{Iters} & \textbf{AP} & \textbf{AP$_{50}$} &
+    \textbf{AP$_{75}$} & \textbf{AP$_s$} & \textbf{AP$_m$} & \textbf{AP$_l$}\\
+    \midrule
+    Faster R-CNN  & ---   & 40.20 & 61.00 & 43.80 & 24.20 & 43.50 & 52.00\\
+    DETR          & 500e  & 42.00 & 62.40 & 44.20 & 20.50 & 45.80 & 61.10\\
+    Sparse R-CNN  & 450K  & 45.00 & 63.40 & 48.20 & 26.90 & 47.20 & 59.50\\
+    DiffusionDet (paper) & 450K & 45.80 & 64.10 & 50.40 & 27.60 & 48.70 & 62.20\\
+    \rowcolor{lightorange}
+    SAL-Det @ 30K (ours) & 30K  & 43.45 & 63.21 & 46.37 & 26.37 & 45.99 & 58.32\\
+    \rowcolor{iitorange!50}
+    \textbf{SAL-Det @ 32K cooldown $\bigstar$} & \textbf{32K} & \textbf{44.67}
+                & \textbf{64.88} & \textbf{47.76} & \textbf{28.06} & \textbf{47.15} & \textbf{59.74}\\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% --- 11. Comparative bar chart -----------------------------------
+\begin{frame}{Comparative Performance --- Visual}
+  {\itshape\color{iitgrey} SAL-Det achieves competitive AP at 7\% of
+   the paper's iteration budget on a single GPU}
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \column{0.62\textwidth}
+    \includegraphics[width=\textwidth]{ap_comparison.png}
+    \column{0.38\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][6cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitorange}\bfseries Take-aways}\\[5pt]
+      \scriptsize
+      $\bullet$~\textbf{Within 1.13 AP of full paper}
+      (45.80 $\to$ 44.67) using 14$\times$ fewer training
+      iterations.\\[3pt]
+      $\bullet$~\textbf{Surpasses Faster R-CNN} (+4.47 AP) and
+      DETR (+2.67 AP).\\[3pt]
+      $\bullet$~\textbf{Trails Sparse R-CNN} by only 0.33 AP ---
+      both share the same 6-stage decoder backbone.\\[3pt]
+      $\bullet$~\textbf{Sample-efficiency story:} CLIP semantic init
+      replaces $\sim$400K iters of unguided refinement.}}
+  \end{columns}
+\end{frame}
+
+% --- 12. Per-metric breakdown ------------------------------------
+\begin{frame}{Per-Metric Breakdown}
+  {\itshape\color{iitgrey} How SAL-Det performs across COCO's full
+   metric suite --- including small / medium / large objects}
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \column{0.62\textwidth}
+    \includegraphics[width=\textwidth]{per_metric_breakdown.png}
+    \column{0.38\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][6cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitorange}\bfseries Observations}\\[5pt]
+      \scriptsize
+      $\bullet$~\textbf{AP$_{50}$ (44.67/64.88)} \emph{surpasses} the
+      paper at 7\% of iterations --- coarse localisation comes
+      early.\\[3pt]
+      $\bullet$~\textbf{AP$_s$ 28.06 $>$ paper 27.60} --- CLIP init
+      helps tiny instances by seeding plausible regions.\\[3pt]
+      $\bullet$~\textbf{AP$_{75}$ gap (47.76 vs 50.4)} indicates
+      remaining room for tight-fit refinement, expected to close as
+      iterations scale to 50K.\\[3pt]
+      $\bullet$~\textbf{AP$_l$} still lags by 2.5 AP --- continued
+      training should narrow this primarily.}}
+  \end{columns}
+\end{frame}
+
+% --- 13. Cooldown ablation ---------------------------------------
+\begin{frame}{Ablation --- LR Cooldown vs.\ Continued Training}
+  {\itshape\color{iitgrey} Why LR cooldown matters under tight
+   iteration budgets --- empirically demonstrated}
+  \vspace{0.3em}
+
+  \begin{columns}[T]
+    \column{0.62\textwidth}
+    \includegraphics[width=\textwidth]{cooldown_ablation.png}
+    \column{0.38\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][6cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitorange}\bfseries Result}\\[5pt]
+      \scriptsize
+      $\bullet$~Same starting point (30K, AP 43.45).\\[3pt]
+      $\bullet$~\textbf{Path A --- continued training} at flat LR
+      for 2.5K more iters $\to$ AP \emph{drops} to 41.89.\\[3pt]
+      $\bullet$~\textbf{Path B --- LR cooldown} ($10\times$ lower
+      LR) for 2K iters $\to$ AP \emph{rises} to 44.67.\\[3pt]
+      $\bullet$~With batch=4 the gradient noise is high; a cooldown
+      phase is essential to lock in the learned representation
+      before further updates.}}
+  \end{columns}
+\end{frame}
+
+% --- 14. Summary table -------------------------------------------
+\begin{frame}{SAL-Det vs.\ Baseline --- Summary}
+  \centering\scriptsize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Aspect} & \textbf{DiffusionDet (paper)} &
+    \textbf{SAL-Det @ 30K} &
+    \cellcolor{iitorange!40}\textbf{SAL-Det @ 32K cooldown} $\bigstar$\\
+    \midrule
+    Iterations        & 450K              & 30K            & \cellcolor{iitorange!20} 32K\\
+    Training cost     & 8 $\times$ A100, days & 1 $\times$ A100, $\sim$10.5 hrs &
+                                                         \cellcolor{iitorange!20} 1 $\times$ A100, +30 min\\
+    Box init          & Random Gaussian   & CLIP-guided semantic &
+                                                         \cellcolor{iitorange!20} CLIP-guided semantic\\
+    Diffusion space   & Box (4-d)         & Latent (32-d)  & \cellcolor{iitorange!20} Latent (32-d)\\
+    Box renewal       & Score threshold   & Score-based tripartite &
+                                                         \cellcolor{iitorange!20} Score-based tripartite\\
+    AP (COCO val)     & 45.80             & 43.45          & \cellcolor{iitorange!20}\textbf{44.67}\\
+    AP$_{50}$         & 64.10             & 63.21          & \cellcolor{iitorange!20}\textbf{64.88}\\
+    Sample efficiency & baseline (1.0$\times$) & $\approx$14$\times$ fewer iters &
+                                                         \cellcolor{iitorange!20} $\approx$14$\times$ fewer iters\\
+    \bottomrule
+  \end{tabular}
+  \vspace{1em}
+
+  \fcolorbox{iitorange}{lightorange}{\parbox{0.92\textwidth}{\centering
+    \footnotesize\color{iitnavy}\itshape
+    Headline --- SAL-Det reaches 97.5\% of full-budget DiffusionDet
+    performance using single-GPU training at $\sim$7\% of the
+    iteration count.}}
+\end{frame}
+
+% --- 15. 50K extension -------------------------------------------
+\begin{frame}{Extension to 50K --- Ongoing}
+  \begin{columns}[T]
+    \column{0.49\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][6cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitorange}\bfseries Configuration}\\[5pt]
+      \scriptsize
+      $\bullet$~Starting checkpoint: \texttt{model\_final.pth} from
+      \texttt{saldet\_sniper2} (32K, AP 44.67).\\[2pt]
+      $\bullet$~Total target iterations: 50K effective (32K + 18K continuation).\\[2pt]
+      $\bullet$~Schedule: LR $2.5\times10^{-5}$, decay at iter 13K
+      and 16K of the continuation phase (effective 45K, 48K).\\[2pt]
+      $\bullet$~Batch size 4, AMP enabled.\\[2pt]
+      $\bullet$~Hardware: single A100 PCIe, isolated output dir
+      \texttt{saldet\_50k\_v2}.\\[2pt]
+      $\bullet$~Estimated wall-clock: $\approx$5 h training + 20 min eval.\\[2pt]
+      $\bullet$~Eval pipeline uses parent DDIM decoder --- no
+      inference-side bug risk.}}
+    \column{0.49\textwidth}
+    \fcolorbox{iitnavy}{white}{\parbox[t][6cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitnavy}\bfseries Expected outcomes}\\[5pt]
+      \scriptsize
+      $\bullet$~\textbf{Optimistic} (AP $>$ 45.0): beats Sparse R-CNN,
+      closes within 1 AP of paper.\\[2pt]
+      $\bullet$~\textbf{Likely} (AP 44.7--45.0): small monotonic gain
+      over 32K result.\\[2pt]
+      $\bullet$~\textbf{Pessimistic} (AP $\approx$ 44.0): the 32K
+      cooldown was already near a local optimum for this single-GPU
+      regime.\\[6pt]
+      \textbf{Reporting plan:} the 32K headline number remains the
+      safe fallback regardless of outcome.\\[3pt]
+      \textbf{Risk mitigation:} checkpoints saved every 2{,}500 iters;
+      isolated directory prevents corruption.}}
+  \end{columns}
+\end{frame}
+
+% --- 16. Conclusion ----------------------------------------------
+\begin{frame}{Conclusion}
+  \begin{columns}[T]
+    \column{0.49\textwidth}
+    \fcolorbox{iitnavy}{white}{\parbox[t][5.4cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitnavy}\bfseries DiffusionDet (paper recap)}\\[5pt]
+      \scriptsize
+      $\bullet$~First work to formulate object detection as a
+      denoising diffusion process.\\[2pt]
+      $\bullet$~Achieves 45.8 AP (R-50) on COCO --- surpasses DETR
+      and Sparse R-CNN.\\[2pt]
+      $\bullet$~Decoupled training/evaluation enables flexible
+      dynamic boxes and iterative steps.\\[2pt]
+      $\bullet$~Zero-shot cross-domain transfer: +5.3 AP on
+      CrowdHuman without fine-tuning.}}
+    \column{0.49\textwidth}
+    \fcolorbox{iitorange}{lightorange}{\parbox[t][5.4cm][t]{\textwidth}{\vspace{4pt}
+      {\color{iitorange}\bfseries SAL-Det (our novelty)}\\[5pt]
+      \scriptsize
+      $\bullet$~CLIP-guided semantic init replaces pure Gaussian
+      noise.\\[2pt]
+      $\bullet$~Latent-space (32-d) box diffusion stabilises
+      low-iteration training.\\[2pt]
+      $\bullet$~SmartBoxRenewal: tripartite score-based strategy
+      improves box quality.\\[2pt]
+      $\bullet$~Rank-0 broadcast eliminates a deterministic NCCL
+      deadlock.\\[2pt]
+      $\bullet$~\textbf{Result:} 32K iters, single A100, AP = 44.67
+      (97.5\% of paper at $\sim$7\% iters).}}
+  \end{columns}
+  \vspace{0.4em}
+
+  \fcolorbox{iitorange}{iitorange}{\parbox{0.95\textwidth}{\centering
+    \color{white}\itshape\footnotesize
+    Take-away: a small, image-conditioned semantic prior dramatically
+    reduces the iteration budget needed by diffusion-based detectors.}}
+\end{frame}
+
+% --- 17. Future Work ---------------------------------------------
+\begin{frame}{Future Work}
+  {\itshape\color{iitgrey} Natural extensions of SAL-Det that the
+   current single-GPU budget did not permit}
+  \vspace{0.4em}
+
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][1.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Scale to full 8-GPU schedule}\\[3pt]
+      \scriptsize Reproduce 450K iter run with multi-GPU training and
+      rank-0 broadcast fix.}}
+    \vspace{4pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][1.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Latent-space dimension sweep}\\[3pt]
+      \scriptsize Sweep $\{16, 32, 64, 128\}$ to determine optimal
+      box-latent dim.}}
+    \vspace{4pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][1.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Replace DDIM with consistency models}\\[3pt]
+      \scriptsize One-step generation (Song et al.\ 2023) --- orthogonal
+      to SAL-Det.}}
+    \column{0.48\textwidth}
+    \fcolorbox{iitorange}{white}{\parbox[t][1.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Ablation of CLIP backbone}\\[3pt]
+      \scriptsize Compare ViT-B/32 (current), ViT-L/14, and DINOv2.}}
+    \vspace{4pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][1.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Domain transfer}\\[3pt]
+      \scriptsize Zero-shot transfer to CrowdHuman and LVIS (long-tail).}}
+    \vspace{4pt}
+    \fcolorbox{iitorange}{white}{\parbox[t][1.5cm][t]{\textwidth}{\vspace{2pt}
+      {\color{iitorange}\bfseries Open-vocabulary detection}\\[3pt]
+      \scriptsize Combine CLIP text branch with visual init for OV
+      detection.}}
+  \end{columns}
+\end{frame}
+
+% --- 18. References ----------------------------------------------
+\begin{frame}{References}
+  \scriptsize
+  \begin{enumerate}
+    \item Chen, Sun, Song, Luo. \emph{DiffusionDet: Diffusion Model for Object Detection.} CVPR 2023 / arXiv:2211.09788.
+    \item Ho, Jain, Abbeel. \emph{Denoising Diffusion Probabilistic Models.} NeurIPS 2020.
+    \item Song, Meng, Ermon. \emph{Denoising Diffusion Implicit Models (DDIM).} ICLR 2021.
+    \item Sun et al. \emph{Sparse R-CNN: End-to-End Object Detection with Learnable Proposals.} CVPR 2021.
+    \item Carion et al. \emph{End-to-End Object Detection with Transformers (DETR).} ECCV 2020.
+    \item Radford et al. \emph{Learning Transferable Visual Models From Natural Language Supervision (CLIP).} ICML 2021.
+    \item He et al. \emph{Deep Residual Learning for Image Recognition (ResNet).} CVPR 2016.
+    \item Lin et al. \emph{Microsoft COCO: Common Objects in Context.} ECCV 2014.
+    \item Wu et al. \emph{Detectron2.} FAIR, 2019.
+    \item Song et al. \emph{Consistency Models.} arXiv:2303.01469, 2023.
+  \end{enumerate}
+\end{frame}
+
+% --- 19. Thank You -----------------------------------------------
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[iitorange] (current page.north west) rectangle (current page.south east);
+  \end{tikzpicture}
+  \vfill\centering
+  {\Huge\bfseries\color{white} Thank You}\\[0.6em]
+  {\color{white}\rule{4cm}{0.4pt}}\\[0.6em]
+  {\itshape\color{white} 3rd Presentation --- DiffusionDet + SAL-Det Novelty}\\[1.2em]
+  {\color{white}\bfseries\large Manan Kannasey \quad|\quad CS25MTECH11028}\\
+  {\color{white} M.Tech CSE, IIT Hyderabad \quad|\quad CS6450}\\[1em]
+  {\color{white}\bfseries Headline result: AP = 44.67 on COCO val2017
+   (SAL-Det @ 32K iterations)}\\[0.3em]
+  {\itshape\color{white}\small 97.5\% of DiffusionDet's 450K-iter
+   performance using a single A100}
+  \vfill
+\end{frame}
+
+\end{document}

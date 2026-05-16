@@ -1,0 +1,362 @@
+% ============================================================
+% Presentation 1 : DiffusionDet — Methodology and Plan
+% Author : Manan Kannasey  (CS25MTECH11028)
+% Course : CS6450 — IIT Hyderabad
+% Compile: pdflatex Presentation1_Methodology.tex   (2 passes)
+% ============================================================
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{booktabs}
+
+% ----------- IIT-H orange / white style -----------
+\definecolor{iitorange}{HTML}{E67E22}
+\definecolor{iitdark}  {HTML}{D35400}
+\definecolor{iitnavy}  {HTML}{1F3A5F}
+\definecolor{iitgrey}  {HTML}{7F8C8D}
+
+\setbeamercolor{title}             {fg=iitnavy}
+\setbeamercolor{frametitle}        {fg=iitnavy}
+\setbeamercolor{structure}         {fg=iitorange}
+\setbeamercolor{normal text}       {fg=black}
+\setbeamerfont {frametitle}        {series=\bfseries, size=\large}
+\setbeamertemplate{navigation symbols}{}
+
+% Footer
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth, ht=2.4ex, dp=1ex,
+                           leftskip=.3cm, rightskip=.3cm]{}%
+      \footnotesize\color{iitgrey}
+      Manan Kannasey \,|\, CS25MTECH11028 \,|\, IIT Hyderabad
+      \,|\, CS6450 — DiffusionDet \,|\, Presentation 1
+      \hfill \insertframenumber\,/\,\inserttotalframenumber
+    \end{beamercolorbox}}%
+}
+
+% Coloured side bar on title slide
+\defbeamertemplate*{title page}{custom}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[iitorange] (current page.north west) rectangle
+                     ([xshift=3.4cm]current page.south west);
+    \node[white, font=\bfseries\large, anchor=north west]
+         at ([xshift=0.45cm, yshift=-0.7cm]current page.north west)
+         {CS6450};
+    \node[white, font=\itshape, anchor=north west]
+         at ([xshift=0.45cm, yshift=-1.4cm]current page.north west)
+         {1st Presentation};
+    \node[white, font=\bfseries\Huge, anchor=south west]
+         at ([xshift=0.45cm, yshift=1.6cm]current page.south west)
+         {IIT};
+    \node[white, anchor=south west]
+         at ([xshift=0.45cm, yshift=1.0cm]current page.south west)
+         {HYDERABAD};
+  \end{tikzpicture}
+  \vspace*{1.3cm}
+  \begin{beamercolorbox}[leftskip=4cm]{title}
+    {\color{iitorange}\bfseries\small RESEARCH PAPER PRESENTATION}\\[1ex]
+    {\Huge\color{iitnavy}\bfseries DiffusionDet}\\[0.4ex]
+    {\Huge\color{iitnavy}\bfseries Diffusion Model for Object Detection}\\[1.0ex]
+    {\color{iitorange}\rule{8cm}{1pt}}\\[1.5ex]
+    {\itshape\color{iitgrey} CVPR 2023 / arXiv:2211.09788 \quad
+       --- Methodology talk}\\[0.4ex]
+    Shoufa Chen, Peize Sun, Yibing Song, Ping Luo\\[2ex]
+    \begin{tabular}{lll}
+      {\color{iitorange}\bfseries Course Instructor} &
+      {\color{iitorange}\bfseries Presented by}      &
+      {\color{iitorange}\bfseries Assigned TA}\\[0.5ex]
+      Prof.\ Dr.\ C.\ Krishna Mohan &
+      Manan Kannasey                &
+      Anuraj Rajasekharan (K~R)    \\
+                                    &
+      CS25MTECH11028                &
+    \end{tabular}\\[2ex]
+  \end{beamercolorbox}
+}
+
+\title{DiffusionDet --- Methodology}
+\author{Manan Kannasey \,(CS25MTECH11028)}
+\institute{IIT Hyderabad --- CS6450}
+
+% ============================================================
+\begin{document}
+
+% --- Title -----------------------------------------------------
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% --- Outline ---------------------------------------------------
+\begin{frame}{Outline of this talk}
+  \tableofcontents
+\end{frame}
+
+% ============================================================
+\section{Background}
+% ============================================================
+
+\begin{frame}{Where the field stood (mid-2022)}
+  \begin{itemize}
+    \item \textbf{Hand-designed candidates dominated detection.}
+          Anchors (Faster R-CNN, RetinaNet), points (FCOS, CenterNet),
+          windows (SSD).
+    \item \textbf{DETR (2020) introduced learnable queries.}
+          Removed NMS, but introduced a fixed query budget at training
+          time --- \emph{$N_{\mathrm{eval}}$ must equal $N_{\mathrm{train}}$}.
+    \item \textbf{Diffusion models swept generation \& segmentation.}
+          DDPM, GLIDE, Imagen, Stable Diffusion, Bit Diffusion for
+          panoptic segmentation.
+    \item \textbf{Detection had not been touched.}
+          Why? \emph{Detection is a set-prediction problem; image
+          generation is dense.} The structural mismatch was thought
+          to be the blocker.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{block}{The DiffusionDet bet}
+    Treat bounding boxes themselves as the noisy latent variable.
+    Detection $=$ noise-to-box denoising.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Motivation in one diagram}
+  \centering
+  \begin{tikzpicture}[
+      node distance=8mm,
+      box/.style={draw=iitnavy, rounded corners=2pt, fill=white,
+                  minimum width=2.0cm, minimum height=0.9cm,
+                  font=\small\bfseries, text=iitnavy},
+      orange/.style={draw=iitdark, fill=iitorange!15, rounded corners=2pt,
+                     minimum width=2.0cm, minimum height=0.9cm,
+                     font=\small\bfseries, text=iitdark},
+      arr/.style={->, thick, iitnavy}
+  ]
+    \node[box]    (a) {Anchors};
+    \node[box,    right=of a] (b) {Points};
+    \node[box,    right=of b] (c) {Queries};
+    \node[orange, right=of c] (d) {\textbf{Random boxes}};
+    \draw[arr] (a) -- (b);
+    \draw[arr] (b) -- (c);
+    \draw[arr] (c) -- (d);
+    \node[font=\footnotesize\itshape, text=iitgrey, below=4mm of a]
+         {hand-designed};
+    \node[font=\footnotesize\itshape, text=iitgrey, below=4mm of b]
+         {hand-designed};
+    \node[font=\footnotesize\itshape, text=iitgrey, below=4mm of c]
+         {learned, fixed};
+    \node[font=\footnotesize\itshape, text=iitdark, below=4mm of d]
+         {generative, free};
+  \end{tikzpicture}
+  \vspace{1.3em}
+
+  \emph{Each step removed a heuristic. DiffusionDet removes the last
+        one.}
+\end{frame}
+
+% ============================================================
+\section{Problem Statement}
+% ============================================================
+
+\begin{frame}{Problem statement (formal)}
+  Given an image $\mathbf{x} \in \mathbb{R}^{H\times W\times 3}$,
+  predict a set
+  \[
+    \{(b_i, c_i)\}_{i=1}^n,\qquad
+    b_i = (c_x^i, c_y^i, w^i, h^i),\;
+    c_i \in \{1,\dots,80\}.
+  \]
+
+  \textbf{DiffusionDet's reformulation.}
+  Treat the box set $\mathbf{z}_0 = \mathbf{b} \in \mathbb{R}^{N\times 4}$
+  as data of a forward Gaussian noising process
+  \[
+    q(\mathbf{z}_t \,|\, \mathbf{z}_0)
+       = \mathcal{N}\!\bigl(\mathbf{z}_t;\,
+                            \sqrt{\bar{\alpha}_t}\,\mathbf{z}_0,\;
+                            (1-\bar{\alpha}_t)\,\mathbf{I}\bigr).
+  \]
+  Train $f_\theta(\mathbf{z}_t, t, \mathbf{x})$ to recover
+  $\mathbf{z}_0$.\\[0.4em]
+  At inference, sample $\mathbf{z}_T \sim \mathcal{N}(0,\mathbf{I})$ and
+  iteratively denoise via DDIM.
+\end{frame}
+
+% ============================================================
+\section{Architecture}
+% ============================================================
+
+\begin{frame}{DiffusionDet architecture}
+  Two parts to keep cost manageable:
+  \begin{itemize}
+    \item \textbf{Image encoder} (ResNet-50 / Swin + FPN).\\
+          Runs \emph{once} per image; produces $\{P_2,\ldots,P_5\}$.
+    \item \textbf{Detection decoder} (6 cascading Sparse-R-CNN stages).\\
+          Conditioned on noisy boxes $\mathbf{z}_t$ and timestep
+          embedding $\tau(t)$.\\
+          \emph{Re-used iteratively} for refinement.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{block}{Why this split matters}
+    The encoder is the expensive part. DDIM may need many denoising
+    steps; we reuse the cheap RoI-cropped features per step instead of
+    re-running the backbone on the raw image.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Training algorithm (Algorithm 1 of the paper)}
+  \begin{enumerate}
+    \item Encode image: $\mathbf{F} = \text{Encoder}(\mathbf{x})$.
+    \item Pad GT boxes to $N_{\mathrm{train}}$ (Gaussian random fill works best).
+    \item Scale $\mathbf{b} \leftarrow (\mathbf{b}\!\cdot\!2 - 1)\cdot s$,
+          $s = 2.0$ \emph{(higher SNR than image generation)}.
+    \item Sample $t \sim \mathcal{U}\{0,T\}$,
+          $\boldsymbol{\epsilon} \sim \mathcal{N}(0,\mathbf{I})$.
+    \item Corrupt:
+          $\mathbf{b}_t = \sqrt{\bar{\alpha}_t}\,\mathbf{b}
+                         + \sqrt{1-\bar{\alpha}_t}\,\boldsymbol{\epsilon}$.
+    \item Predict: $\hat{\mathbf{b}}_0 = \text{Decoder}(\mathbf{b}_t, \mathbf{F}, t)$.
+    \item Loss:
+          $\mathcal{L} = \lambda_{\mathrm{cls}}\mathcal{L}_{\mathrm{cls}}
+                       + \lambda_{L1}\mathcal{L}_{L1}
+                       + \lambda_{\mathrm{giou}}\mathcal{L}_{\mathrm{giou}}$
+          via OTA top-$k$ assignment.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Inference algorithm (DDIM + box renewal)}
+  \begin{enumerate}
+    \item Encode image once.
+    \item Sample $\mathbf{b}_T \sim \mathcal{N}(0,\mathbf{I})$,
+          $N$ random boxes.
+    \item For each pair $(t_{\mathrm{now}}, t_{\mathrm{next}})$:
+      \begin{enumerate}
+        \item Predict
+              $\hat{\mathbf{b}}_0 =
+               \text{Decoder}(\mathbf{b}_{t_{\mathrm{now}}}, \mathbf{F}, t_{\mathrm{now}})$.
+        \item DDIM update to obtain $\mathbf{b}_{t_{\mathrm{next}}}$.
+        \item \textbf{Box renewal}: drop boxes with score $< \tau$;
+              replace with fresh Gaussian samples.
+      \end{enumerate}
+    \item Final NMS over the union of per-step predictions.
+  \end{enumerate}
+  \vspace{0.4em}
+  \begin{block}{The two ``flexibility'' wins}
+    Same network parameters work for any
+    $(N_{\mathrm{eval}}, \text{steps})$ at inference. \\
+    No retraining required to change box budget or refinement depth.
+  \end{block}
+\end{frame}
+
+% ============================================================
+\section{Headline numbers}
+% ============================================================
+
+\begin{frame}{Paper's headline numbers (COCO val2017, ResNet-50)}
+  \centering
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Detector} & \textbf{Iters} &
+    \textbf{AP} & \textbf{AP$_{50}$} & \textbf{AP$_{75}$}\\
+    \midrule
+    Faster R-CNN     & ---   & 40.2 & 61.0 & 43.8 \\
+    DETR             & 500e  & 42.0 & 62.4 & 44.2 \\
+    Sparse R-CNN     & 450K  & 45.0 & 63.4 & 48.2 \\
+    \rowcolor{iitorange!18}
+    \textbf{DiffusionDet (1 step, 300 boxes)} & 450K & \textbf{45.8} &
+    \textbf{64.1} & \textbf{50.4} \\
+    DiffusionDet (4 steps, 500 boxes)         & 450K & 46.8 & 65.3 & 51.8 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1em}
+
+  Plus a striking zero-shot transfer story on CrowdHuman:
+  \emph{+5.3 AP} just by raising $N_{\mathrm{eval}}$ from 300 to 2000
+  --- where DETR and Sparse R-CNN actually \emph{lose} performance.
+\end{frame}
+
+% ============================================================
+\section{Plan for the project}
+% ============================================================
+
+\begin{frame}{Reproduction plan and our intended novelty}
+  \textbf{Phase A --- Reproduce.}
+  Clone the upstream code, run on the IIT-H cluster, verify the
+  COCO ResNet-50 baseline. Constraint: \emph{single A100, batch 4}.
+
+  \textbf{Phase B --- Identify research gaps.}
+  \begin{itemize}
+    \item Random Gaussian initialisation discards image content.
+    \item 4-d box space is fragile (paper's own observation about SNR).
+    \item Box renewal is binary (keep / restart).
+  \end{itemize}
+
+  \textbf{Phase C --- Propose SAL-Det.}
+  \begin{itemize}
+    \item CLIP-conditioned semantic init.
+    \item Latent-space (32-d) box diffusion.
+    \item Tripartite SmartBoxRenewal.
+  \end{itemize}
+
+  \textbf{Phase D --- Validate.}
+  Compare against paper's headline numbers; ablate on COCO val2017.
+\end{frame}
+
+\begin{frame}{Risks and how we will mitigate them}
+  \begin{itemize}
+    \item \textbf{Compute budget.}
+          450K iters $\times$ 8 GPUs is infeasible.
+          \emph{Mitigation:} aim for $\le 50$K iters on a single GPU;
+          accept a small AP gap.
+    \item \textbf{Distributed-training fragility.}
+          Multi-GPU runs deadlock on the shared cluster.
+          \emph{Mitigation:} stick to single-GPU and fix the deadlock
+          properly (rank-0 broadcast) only if multi-GPU later becomes
+          available.
+    \item \textbf{Diffusion training instability.}
+          Loss curves are notoriously bumpy with small batches.
+          \emph{Mitigation:} checkpoint every 2.5K iters; LR-cooldown
+          phase at the end.
+    \item \textbf{Custom inference path.}
+          New SAL components could break the inference loop.
+          \emph{Mitigation:} fall back to the parent DDIM decoder for
+          evaluation.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Expected outcomes}
+  \begin{itemize}
+    \item Reproduce the paper's pipeline end-to-end on a single A100.
+    \item Reach within $\sim 2$ AP of the paper at $\sim 7$\% of its
+          iteration budget.
+    \item Demonstrate that an image-conditioned semantic prior
+          materially improves sample efficiency for diffusion-based
+          detectors.
+    \item Document the LR-schedule sensitivity that we expect to
+          encounter under small-batch training.
+  \end{itemize}
+  \vspace{0.6em}
+  \begin{block}{Spoiler from the 3rd presentation (next talk)}
+    SAL-Det @ 32K iterations $\Rightarrow$ \textbf{AP = 44.67}
+    on COCO val2017 --- \emph{97.5\% of the paper's full-budget AP}.
+  \end{block}
+\end{frame}
+
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[iitorange] (current page.north west) rectangle (current page.south east);
+  \end{tikzpicture}
+  \vfill
+  \centering
+  {\Huge\bfseries\color{white} Thank You}\\[0.6em]
+  {\color{white}\rule{4cm}{0.4pt}}\\[0.6em]
+  {\itshape\color{white} Presentation 1 --- DiffusionDet Methodology}\\[1.2em]
+  {\color{white}\bfseries\large Manan Kannasey \quad|\quad CS25MTECH11028}\\
+  {\color{white} M.Tech CSE, IIT Hyderabad \quad|\quad CS6450}
+  \vfill
+\end{frame}
+
+\end{document}

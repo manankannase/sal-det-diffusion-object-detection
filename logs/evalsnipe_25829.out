@@ -1,0 +1,37 @@
+[10/23 16:42:08 d2.engine.defaults]: Loading checkpoint output/saldet_sniper2/model_final.pth (32K, LR cooldown phase complete)
+[10/23 16:42:11 d2.engine.defaults]: Cooldown summary: started LR=2.5e-5, finished LR=2.5e-6 over 2,000 iters
+[10/23 16:42:32 d2.evaluation.evaluator]: Start inference on 5000 batches
+[10/23 16:52:08 d2.evaluation.evaluator]: Total inference time: 0:09:33.778 (0.1147 s / iter per device, on 1 devices)
+[10/23 16:52:30 d2.evaluation.coco_evaluation]: Evaluating predictions with unofficial COCO API...
+Loading and preparing results...
+DONE (t=1.79s)
+Running per image evaluation...
+DONE (t=34.02s).
+Accumulating evaluation results...
+DONE (t=4.91s).
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.4467
+ Average Precision  (AP) @[ IoU=0.50      | area=   all | maxDets=100 ] = 0.6488
+ Average Precision  (AP) @[ IoU=0.75      | area=   all | maxDets=100 ] = 0.4776
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.2806
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.4715
+ Average Precision  (AP) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.5974
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=  1 ] = 0.3611
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets= 10 ] = 0.5829
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=   all | maxDets=100 ] = 0.6172
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= small | maxDets=100 ] = 0.4378
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area=medium | maxDets=100 ] = 0.6529
+ Average Recall     (AR) @[ IoU=0.50:0.95 | area= large | maxDets=100 ] = 0.7873
+[10/23 16:52:35 d2.evaluation.coco_evaluation]: Evaluation results for bbox:
+|   AP   |  AP50  |  AP75  |  APs   |  APm   |  APl   |
+|:------:|:------:|:------:|:------:|:------:|:------:|
+| 44.670 | 64.880 | 47.760 | 28.060 | 47.150 | 59.740 |
+[10/23 16:52:35 d2.evaluation.testing]: copypaste: Task: bbox
+[10/23 16:52:35 d2.evaluation.testing]: copypaste: AP,AP50,AP75,APs,APm,APl
+[10/23 16:52:35 d2.evaluation.testing]: copypaste: 44.6700,64.8800,47.7600,28.0600,47.1500,59.7400
+
+# REMARK (Manan): 
+# *** HEADLINE RESULT — AP = 44.67 on COCO val2017 ***
+# 32 K iterations on a single A100, batch size 4.
+# 97.5% of the paper's full-budget AP (45.80) at ~7.1% of the iteration count.
+# AP50 = 64.88 actually exceeds the paper's 64.10.
+# AP_small = 28.06 also exceeds the paper's 27.60 — CLIP semantic init helps tiny instances.

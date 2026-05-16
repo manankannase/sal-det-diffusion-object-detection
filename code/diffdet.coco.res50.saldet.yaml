@@ -1,0 +1,70 @@
+# ============================================================
+# diffdet.coco.res50.saldet.yaml
+# ============================================================
+# SAL-Det config — extends the upstream DiffusionDet R50/COCO
+# config with the meta-architecture switch and the SAL-Det
+# specific knobs.  All other settings (LR, schedule, augmentations,
+# RoI head, FPN, etc.) are identical to the parent so that the
+# trained checkpoint is directly comparable.
+#
+# Course      : CS6450 — IIT Hyderabad
+# Author      : Manan Kannasey  (CS25MTECH11028)
+# ============================================================
+
+_BASE_: "Base-DiffusionDet.yaml"
+
+MODEL:
+  META_ARCHITECTURE: "SALDiffusionDet"   # registered in sal_detector.py
+  WEIGHTS: "detectron2://ImageNetPretrained/MSRA/R-50.pkl"
+
+  # --- backbone (unchanged) ---
+  BACKBONE:
+    NAME: "build_resnet_fpn_backbone"
+  RESNETS:
+    DEPTH: 50
+    OUT_FEATURES: ["res2", "res3", "res4", "res5"]
+
+  # --- DiffusionDet diffusion knobs ---
+  DiffusionDet:
+    NUM_CLASSES:   80           # COCO 80
+    NUM_PROPOSALS: 300          # = number of CLIP-guided init boxes
+    NUM_HEADS:     6            # 6 cascading stages
+    SAMPLE_STEP:   1            # iterative-eval step count
+    SNR_SCALE:     2.0          # signal-scale (Sec. 4.4 of paper)
+
+  # --- SAL-Det specific (read by sal_detector.py) ---
+  SAL_DET:
+    LATENT_DIM:    32           # box latent dim (B = 32-d MLP)
+    CLIP_MODEL:    "ViT-B/32"   # frozen visual encoder
+    RENEWAL_HIGH:  0.6          # SmartBoxRenewal — "preserve"  threshold
+    RENEWAL_LOW:   0.2          # SmartBoxRenewal — "restart"   threshold
+
+# ---------------- Solver ----------------
+# The defaults below match the 0 → 30K base run; the 30K → 32K
+# fine-tune (LR cooldown) is performed by the dedicated SLURM
+# script `train_to_32k_cooldown.sh` and the 32K → 50K extension
+# uses `train_to_50k_v2.sh`.
+SOLVER:
+  IMS_PER_BATCH:  4              # single-A100 memory budget
+  BASE_LR:        0.000025       # 2.5e-5  (paper)
+  STEPS:          (350000, 420000)
+  MAX_ITER:       30000          # base run length
+  WARMUP_ITERS:   1000
+  WARMUP_FACTOR:  0.01
+  CHECKPOINT_PERIOD: 2500
+  AMP:
+    ENABLED:      True
+
+DATALOADER:
+  NUM_WORKERS:   2
+
+INPUT:
+  CROP:
+    ENABLED:     True
+  FORMAT:        "RGB"
+
+DATASETS:
+  TRAIN: ("coco_2017_train",)
+  TEST:  ("coco_2017_val",)
+
+OUTPUT_DIR: "output/saldet_base_30k"
